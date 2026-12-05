@@ -18,17 +18,12 @@ export default function AdminTransactions() {
   const [showDetail, setShowDetail] = React.useState(false);
   const [detail, setDetail] = React.useState<any>(null);
   const [refundAmount, setRefundAmount] = React.useState<string>('');
-  const [authed, setAuthed] = React.useState<boolean>(false);
+  const [authed, setAuthed] = React.useState<boolean>(true);
   const [authError, setAuthError] = React.useState<string>('');
 
   const fetchList = React.useCallback(async () => {
     setLoading(true);
     try {
-      if (!token) {
-        setAuthed(false);
-        setAuthError('');
-        return;
-      }
       const params = new URLSearchParams();
       if (status) params.set('status', status);
       if (email) params.set('email', email);
@@ -54,26 +49,13 @@ export default function AdminTransactions() {
     }
   }, [status, email, q, limit, offset, token]);
 
-  const verifyToken = React.useCallback(async () => {
-    if (!token) { setAuthed(false); setAuthError(''); return; }
-    try {
-      const resp = await fetch(`${API_BASE}/api/admin/transactions?limit=1`, {
-        headers: { 'x-admin-token': token },
-      });
-      if (resp.status === 200) { setAuthed(true); setAuthError(''); }
-      else { setAuthed(false); setAuthError('Token invalide'); }
-    } catch {
-      setAuthed(false);
-      setAuthError('');
-    }
-  }, [token]);
-
-  React.useEffect(() => { verifyToken(); }, [verifyToken]);
   React.useEffect(() => { if (authed) fetchList(); }, [authed, fetchList]);
 
   const saveToken = () => {
     localStorage.setItem('admin:token', token);
-    verifyToken();
+    setAuthed(true);
+    setAuthError('');
+    void fetchList();
   };
 
   const openDetail = async (key: string) => {
@@ -162,18 +144,7 @@ export default function AdminTransactions() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="container mx-auto px-4 py-8 flex-1">
-        {!token || !authed ? (
-          <div className="max-w-md mx-auto border rounded p-6">
-            <h1 className="text-xl font-semibold mb-4">Accès Admin</h1>
-            <p className="text-sm text-gray-600 mb-4">Entrez le mot de passe administrateur pour accéder à cette page.</p>
-            <label className="block text-sm mb-1">Admin token</label>
-            <Input value={token} onChange={(e)=>setToken(e.target.value)} placeholder="mot de passe admin" />
-            {authError && <div className="text-red-600 text-sm mt-2">{authError}</div>}
-            <div className="mt-4 flex gap-2">
-              <Button onClick={saveToken}>Se connecter</Button>
-            </div>
-          </div>
-        ) : (
+        {authed ? (
           <>
             <h1 className="text-2xl font-semibold mb-4">Transactions (Admin)</h1>
 
@@ -297,7 +268,7 @@ export default function AdminTransactions() {
               </div>
             )}
           </>
-        )}
+        ) : null}
       </main>
       <Footer />
     </div>

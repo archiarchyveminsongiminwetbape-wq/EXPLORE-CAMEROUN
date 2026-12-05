@@ -27,8 +27,19 @@ export default function PaymentCallback() {
             const paymentData = await paymentService.verifyPayment(txRef);
             
             setDetails(paymentData);
-            setMessage('Paiement vérifié avec succès');
-            setStatus(paymentData?.status || 'successful');
+            const paymentStatus = (
+              paymentData && typeof paymentData === 'object' && 'status' in paymentData
+                ? String(paymentData.status)
+                : ''
+            ).toLowerCase();
+            setStatus(paymentStatus || 'processing');
+            if (['successful', 'success', 'paid'].includes(paymentStatus)) {
+              setMessage('Paiement vérifié avec succès');
+            } else if (['failed', 'error', 'cancelled', 'canceled', 'declined'].includes(paymentStatus)) {
+              setMessage('Le paiement n’a pas été accepté.');
+            } else {
+              setMessage('Le paiement est en attente de confirmation.');
+            }
             
             // Nettoyer le localStorage
             localStorage.removeItem('current_tx_ref');
@@ -54,8 +65,8 @@ export default function PaymentCallback() {
     verifyPayment();
   }, []); // Dépendances vides pour exécuter une seule fois
 
-  const isSuccess = status?.toLowerCase() === 'successful' || status?.toLowerCase() === 'success';
-  const isError = status?.toLowerCase() === 'failed' || status?.toLowerCase() === 'error';
+  const isSuccess = ['successful', 'success', 'paid'].includes(status?.toLowerCase());
+  const isError = ['failed', 'error', 'cancelled', 'canceled', 'declined'].includes(status?.toLowerCase());
 
   if (loading) {
     return (

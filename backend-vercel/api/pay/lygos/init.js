@@ -11,21 +11,24 @@ module.exports = async (req, res) => {
     const BASE = process.env.LYGOS_BASE_URL || 'https://api.lygosapp.com/v1';
     const FRONT_URL = process.env.FRONT_URL || 'http://localhost:5173';
 
-    const { amount, currency = 'XAF', email, phone, name, message } = req.body || {};
-    if (!amount) return res.status(400).json({ error: 'amount is required' });
+    const { amount, currency = 'XAF', email, phone, message } = req.body || {};
+    const amountValue = Number(amount);
+    if (!Number.isFinite(amountValue) || amountValue < 100) {
+      return res.status(400).json({ error: 'amount must be at least 100' });
+    }
 
     // Lygos utilise un order_id; on réutilise notre tx_ref comme order_id
     const tx_ref = `EXP_${Date.now()}_${Math.floor(Math.random()*10000)}`;
 
     try {
       await ensureSchema();
-      await insertTransactionInit({ tx_ref, amount: Number(amount), currency, email, phone, source: 'lygos' });
+      await insertTransactionInit({ tx_ref, amount: amountValue, currency, email, phone, source: 'lygos' });
     } catch (e) {
       console.warn('Failed to insert initial transaction', e);
     }
 
     const body = {
-      amount: Number(amount),
+      amount: amountValue,
       shop_name: 'Explore Cameroun',
       message: message || 'Paiement de commande',
       success_url: `${FRONT_URL}/payment/callback?order_id=${encodeURIComponent(tx_ref)}&status=successful`,

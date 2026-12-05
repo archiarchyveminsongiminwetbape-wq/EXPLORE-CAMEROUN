@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import DestinationCard from '@/components/DestinationCard';
@@ -12,7 +12,8 @@ import { Destination } from '@/types';
 
 export default function Destinations() {
   const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('name');
 
@@ -50,7 +51,7 @@ export default function Destinations() {
       <Header />
       
       {/* Hero Section */}
-      <section className="relative py-20 bg-gradient-to-r from-green-600 to-green-700">
+      <section className="relative py-20 bg-linear-to-r from-green-600 to-green-700">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
             Nos Destinations
@@ -59,6 +60,12 @@ export default function Destinations() {
             Découvrez les merveilles du Cameroun à travers nos destinations 
             soigneusement sélectionnées pour vous offrir des expériences uniques.
           </p>
+          <Button
+            className="mt-6 bg-white text-green-800 hover:bg-green-50"
+            onClick={() => navigate('/listings')}
+          >
+            Voir les offres des partenaires
+          </Button>
         </div>
       </section>
 

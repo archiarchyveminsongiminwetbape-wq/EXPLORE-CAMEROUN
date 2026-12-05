@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model availability_calendar {
+  id           String   @id
+  listing_id   String
+  date         DateTime
+  is_available Boolean  @default(true)
+  stock        Int      @default(1)
+  price        Float?
+  created_at   DateTime @default(now())
+  updated_at   DateTime
+  listings     listings @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+
+  @@unique([listing_id, date])
+}
+
+model booking_items {
+  id         String   @id
+  booking_id String
+  listing_id String
+  start_date DateTime
+  end_date   DateTime
+  quantity   Int      @default(1)
+  unit_price Float
+  subtotal   Float
+  created_at DateTime @default(now())
+  bookings   bookings @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  listings   listings @relation(fields: [listing_id], references: [id])
+}
+
+model bookings {
+  id            String          @id
+  tourist_id    String
+  status        String
+  total_amount  Float
+  currency      String          @default("XAF")
+  qr_code_url   String?
+  notes         String?
+  created_at    DateTime        @default(now())
+  updated_at    DateTime
+  booking_items booking_items[]
+  users         users           @relation(fields: [tourist_id], references: [id])
+  payments      payments[]
+  reviews       reviews[]
+}
+
+model destinations {
+  id              String     @id
+  name            String
+  description     String
+  region          String
+  latitude        Float
+  longitude       Float
+  cover_image_url String
+  highlights      String?
+  is_active       Boolean    @default(true)
+  listing_count   Int        @default(0)
+  created_at      DateTime   @default(now())
+  updated_at      DateTime
+  listings        listings[]
+}
+
+model listing_images {
+  id         String   @id
+  listing_id String
+  file_name  String
+  file_url   String
+  file_size  Int
+  mime_type  String
+  order      Int      @default(0)
+  is_cover   Boolean  @default(false)
+  created_at DateTime @default(now())
+  listings   listings @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+}
+
+model listings {
+  id                    String                  @id
+  partner_id            String
+  destination_id        String
+  type                  String
+  title                 String
+  description           String
+  price_per_unit        Float
+  currency              String                  @default("XAF")
+  capacity              Int
+  rating_avg            Float                   @default(0)
+  review_count          Int                     @default(0)
+  is_active             Boolean                 @default(true)
+  latitude              Float?
+  longitude             Float?
+  amenities             String?
+  cancellation_policy   String                  @default("moderate")
+  rules                 String?
+  min_booking_duration  Int?
+  max_booking_duration  Int?
+  check_in_time         String?
+  check_out_time        String?
+  address               String?
+  created_at            DateTime                @default(now())
+  updated_at            DateTime
+  availability_calendar availability_calendar[]
+  booking_items         booking_items[]
+  listing_images        listing_images[]
+  destinations          destinations            @relation(fields: [destination_id], references: [id])
+  partner_profiles      partner_profiles        @relation(fields: [partner_id], references: [id], onDelete: Cascade)
+  reviews               reviews[]
+}
+
+model loyalty_points {
+  id         String    @id
+  user_id    String
+  points     Int       @default(0)
+  source     String
+  source_id  String?
+  expires_at DateTime?
+  created_at DateTime  @default(now())
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model notifications {
+  id         String   @id
+  user_id    String
+  type       String
+  title      String
+  message    String
+  data       String?
+  is_read    Boolean  @default(false)
+  sentVia    String   @default("push")
+  created_at DateTime @default(now())
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model partner_profiles {
+  id                String              @id
+  user_id           String              @unique
+  company_name      String?
+  rccm              String?
+  tax_id            String?
+  is_verified       Boolean             @default(false)
+  verification_at   DateTime?
+  verified_by       String?
+  bank_account      String?
+  bank_name         String?
+  description       String?
+  website           String?
+  created_at        DateTime            @default(now())
+  updated_at        DateTime
+  listings          listings[]
+  users             users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  verification_docs verification_docs[]
+}
+
+model payments {
+  id             String    @id
+  booking_id     String
+  amount         Float
+  currency       String    @default("XAF")
+  status         String
+  method         String
+  operator       String?
+  reference      String?
+  external_id    String?
+  phone_number   String?
+  failure_reason String?
+  processed_at   DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime
+  bookings       bookings  @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+}
+
+model promo_codes {
+  id               String   @id
+  code             String   @unique
+  description      String?
+  discount_type    String
+  discount_value   Float
+  min_amount       Float?
+  max_discount     Float?
+  usage_limit      Int?
+  usage_count      Int      @default(0)
+  applicable_types String?
+  valid_from       DateTime
+  valid_until      DateTime
+  is_active        Boolean  @default(true)
+  created_by       String
+  created_at       DateTime @default(now())
+  updated_at       DateTime
+}
+
+model refresh_tokens {
+  id         String   @id
+  user_id    String
+  token      String   @unique
+  expires_at DateTime
+  created_at DateTime @default(now())
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model reviews {
+  id         String   @id
+  user_id    String
+  listing_id String
+  booking_id String
+  rating     Int
+  comment    String
+  is_public  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime
+  bookings   bookings @relation(fields: [booking_id], references: [id])
+  listings   listings @relation(fields: [listing_id], references: [id])
+  users      users    @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, booking_id])
+}
+
+model users {
+  id                 String            @id
+  email              String            @unique
+  phone              String            @unique
+  password_hash      String
+  first_name         String
+  last_name          String
+  role               String            @default("TOURIST")
+  is_active          Boolean           @default(true)
+  preferred_language String            @default("FR")
+  profile_picture    String?
+  email_verified_at  DateTime?
+  phone_verified_at  DateTime?
+  created_at         DateTime          @default(now())
+  updated_at         DateTime
+  bookings           bookings[]
+  loyalty_points     loyalty_points[]
+  notifications      notifications[]
+  partner_profiles   partner_profiles?
+  refresh_tokens     refresh_tokens[]
+  reviews            reviews[]
+}
+
+model verification_docs {
+  id               String           @id
+  partner_id       String
+  document_type    String
+  file_name        String
+  file_url         String
+  file_size        Int
+  mime_type        String
+  is_approved      Boolean          @default(false)
+  approved_by      String?
+  approved_at      DateTime?
+  created_at       DateTime         @default(now())
+  partner_profiles partner_profiles @relation(fields: [partner_id], references: [id], onDelete: Cascade)
+}

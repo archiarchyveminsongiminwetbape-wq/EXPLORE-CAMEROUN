@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, MapPin, Calendar, Info, BookOpen, Shield, LucideIcon } from 'lucide-react';
+import { Menu, X, MapPin, Calendar, Info, BookOpen, Shield, Building2, Plane, LucideIcon } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Interface pour les éléments de navigation
 interface NavigationItem {
@@ -13,15 +14,32 @@ interface NavigationItem {
 const navigation: NavigationItem[] = [
   { name: 'Accueil', href: '/', icon: MapPin },
   { name: "J'organise mon voyage", href: '/organize-trip', icon: Calendar },
+  { name: 'Billets d’avion', href: '/flights', icon: Plane },
   { name: 'Nos Destinations', href: '/destinations', icon: MapPin },
   { name: 'À propos', href: '/about', icon: Info },
   { name: 'Blog', href: '/blog', icon: BookOpen },
-  { name: 'Admin', href: '/admin', icon: Shield },
 ];
 
 export default function Header(): React.JSX.Element {
   const location = useLocation();
+  const { user, isAdmin, isOwner } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState<boolean>(false);
+  let navigationItems = navigation;
+  if (user && !isAdmin) {
+    navigationItems = [...navigationItems, {
+      name: 'Mes séjours',
+      href: '/dashboard',
+      icon: Calendar,
+    }];
+  }
+  if (user && !isAdmin) {
+    navigationItems = [...navigationItems, {
+      name: isOwner ? 'Espace partenaire' : 'Devenir partenaire',
+      href: '/partner',
+      icon: Building2,
+    }];
+  }
+  if (isAdmin) navigationItems = [...navigationItems, { name: 'Admin', href: '/admin', icon: Shield }];
 
   const isActive = (path: string): boolean => {
     if (path === '/') {
@@ -83,7 +101,7 @@ export default function Header(): React.JSX.Element {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-2" role="navigation">
-            {navigation.map((item: NavigationItem) => {
+            {navigationItems.map((item: NavigationItem) => {
               const IconComponent = item.icon;
               const isItemActive = isActive(item.href);
               
@@ -98,7 +116,7 @@ export default function Header(): React.JSX.Element {
                   }`}
                   aria-current={isItemActive ? 'page' : undefined}
                 >
-                  <IconComponent className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                  <IconComponent className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span className="whitespace-nowrap">{item.name}</span>
                 </Link>
               );
@@ -126,7 +144,7 @@ export default function Header(): React.JSX.Element {
         {mobileMenuOpen && (
           <div className="lg:hidden" id="mobile-menu">
             <div className="px-2 pt-2 pb-3 space-y-1 bg-white border-t border-gray-200 shadow-lg">
-              {navigation.map((item: NavigationItem) => {
+              {navigationItems.map((item: NavigationItem) => {
                 const IconComponent = item.icon;
                 const isItemActive = isActive(item.href);
                 
@@ -142,7 +160,7 @@ export default function Header(): React.JSX.Element {
                     }`}
                     aria-current={isItemActive ? 'page' : undefined}
                   >
-                    <IconComponent className="h-6 w-6 flex-shrink-0" aria-hidden="true" />
+                    <IconComponent className="h-6 w-6 shrink-0" aria-hidden="true" />
                     <span>{item.name}</span>
                   </Link>
                 );

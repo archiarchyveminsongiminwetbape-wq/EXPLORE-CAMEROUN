@@ -1,5 +1,5 @@
 const { setCors, handleOptions } = require('../../../lib/cors');
-const { ensureSchema, updateTransactionFromVerify } = require('../../../lib/db');
+const { ensureSchema, updateTransactionFromVerify, getTransactionByRef } = require('../../../lib/db');
 const { sendReceiptEmail } = require('../../../lib/mail');
 
 module.exports = async (req, res) => {
@@ -29,12 +29,13 @@ module.exports = async (req, res) => {
       await ensureSchema();
       await updateTransactionFromVerify({ tx_ref, flw_id: payload?.id || null, status, raw: payload });
       if (status === 'successful' || status === 'success' || status === 'paid') {
-        const email = payload?.customer_email || payload?.email || undefined;
+        const transaction = await getTransactionByRef(tx_ref);
+        const email = payload?.customer_email || payload?.email || transaction?.customer_email;
         if (email) {
           await sendReceiptEmail(email, {
             tx_ref,
-            amount: payload?.amount,
-            currency: payload?.currency || 'XAF',
+            amount: payload?.amount ?? transaction?.amount,
+            currency: payload?.currency || transaction?.currency || 'XAF',
             status,
           });
         }

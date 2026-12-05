@@ -222,7 +222,7 @@ export default function Index() {
                 alt="Mont Cameroun" 
                 className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+              <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent"></div>
               <div className="absolute bottom-4 left-4 text-white">
                 <h3 className="text-xl font-bold">Mont Cameroun</h3>
                 <p className="text-sm">Le toit de l'Afrique de l'Ouest</p>
@@ -235,7 +235,7 @@ export default function Index() {
                 alt="Palais Royal de Foumban" 
                 className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+              <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent"></div>
               <div className="absolute bottom-4 left-4 text-white">
                 <h3 className="text-xl font-bold">Palais Royal de Foumban</h3>
                 <p className="text-sm">Patrimoine culturel Bamoun</p>
@@ -248,7 +248,7 @@ export default function Index() {
                 alt="Parc National de Waza" 
                 className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+              <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent"></div>
               <div className="absolute bottom-4 left-4 text-white">
                 <h3 className="text-xl font-bold">Parc National de Waza</h3>
                 <p className="text-sm">Safari dans la savane</p>

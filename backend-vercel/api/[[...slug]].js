@@ -1,5 +1,5 @@
 const { setCors, handleOptions } = require('../lib/cors');
-const { pool, ensureSchema, insertTransactionInit, updateTransactionFromVerify } = require('../lib/db');
+const { pool, ensureSchema, insertTransactionInit, updateTransactionFromVerify, getTransactionByRef } = require('../lib/db');
 const { adminAuth } = require('../lib/auth');
 const { sendReceiptEmail, generateReceiptPdfBuffer } = require('../lib/mail');
 
@@ -43,15 +43,18 @@ module.exports = async (req, res) => {
     try {
       if (!LYGOS_KEY) return sendJson(res, 500, { error: 'LYGOS_API_KEY is not configured' });
       const body = await parseBody(req);
-      const { amount, currency = 'XAF', email, phone, name, message } = body || {};
-      if (!amount) return sendJson(res, 400, { error: 'amount is required' });
+      const { amount, currency = 'XAF', email, phone, message } = body || {};
+      const amountValue = Number(amount);
+      if (!Number.isFinite(amountValue) || amountValue < 100) {
+        return sendJson(res, 400, { error: 'amount must be at least 100' });
+      }
       const tx_ref = `EXP_${Date.now()}_${Math.floor(Math.random()*10000)}`;
       try {
         await ensureSchema();
-        await insertTransactionInit({ tx_ref, amount: Number(amount), currency, email, phone, source: 'lygos' });
+        await insertTransactionInit({ tx_ref, amount: amountValue, currency, email, phone, source: 'lygos' });
       } catch (e) { console.warn('Failed to insert initial transaction', e); }
       const payload = {
-        amount: Number(amount),
+        amount: amountValue,
         shop_name: 'Explore Cameroun',
         message: message || 'Paiement de commande',
         success_url: `${FRONT_URL}/payment/callback?order_id=${encodeURIComponent(tx_ref)}&status=successful`,
@@ -90,12 +93,13 @@ module.exports = async (req, res) => {
         await ensureSchema();
         await updateTransactionFromVerify({ tx_ref, flw_id: payload?.id || null, status, raw: payload });
         if (['successful', 'success', 'paid'].includes(status)) {
-          const email = payload?.customer_email || payload?.email || null;
+          const transaction = await getTransactionByRef(tx_ref);
+          const email = payload?.customer_email || payload?.email || transaction?.customer_email;
           if (email) {
             await sendReceiptEmail(email, {
               tx_ref,
-              amount: payload?.amount,
-              currency: payload?.currency || 'XAF',
+              amount: payload?.amount ?? transaction?.amount,
+              currency: payload?.currency || transaction?.currency || 'XAF',
               status,
             });
           }

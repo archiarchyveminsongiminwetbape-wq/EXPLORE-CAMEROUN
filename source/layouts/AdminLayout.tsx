@@ -4,14 +4,18 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
 
 export function AdminLayout() {
-  const { user, loading } = useAuth()
+  const { user, loading, isAdmin } = useAuth()
 
-  if (loading) {
-    return <div>Chargement...</div>
+  if (loading && !user) {
+    return <div className="flex min-h-screen items-center justify-center">Chargement de l’administration...</div>
   }
 
   if (!user) {
-    return <Navigate to="/login" />
+    return <Navigate to="/admin/login" replace />
+  }
+
+  if (!isAdmin) {
+    return <Navigate to="/" replace />
   }
 
   return (

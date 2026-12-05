@@ -16,8 +16,11 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null; profile?: UserProfile | null }>;
+  signUp: (email: string, password: string, fullName: string) => Promise<{
+    error: Error | null;
+    requiresEmailConfirmation?: boolean;
+  }>;
   signOut: () => Promise<void>;
   isAdmin: boolean;
   isOwner: boolean;
@@ -40,57 +43,86 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (authUser: User): Promise<UserProfile> => {
     try {
-      setLoading(true);
-      setError(null);
-      
       const { data, error: fetchError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', userId)
-        .single();
+        .eq('id', authUser.id)
+        .maybeSingle();
 
       if (fetchError) {
-        console.warn('Profile not found, creating default profile...');
-        const { data: { session } } = await supabase.auth.getSession();
-        const { data: newProfile, error: createError } = await supabase
+        throw new Error(`Impossible de charger votre profil : ${fetchError.message}`);
+      }
+
+      const email = authUser.email || '';
+      const metadataName = typeof authUser.user_metadata?.full_name === 'string'
+        ? authUser.user_metadata.full_name.trim()
+        : '';
+
+      if (data) {
+        const updates: { email?: string; full_name?: string; updated_at?: string } = {};
+        if (data.email !== email) updates.email = email;
+        if (!data.full_name && metadataName) updates.full_name = metadataName;
+
+        if (Object.keys(updates).length > 0) {
+          updates.updated_at = new Date().toISOString();
+          const { data: updatedProfile, error: updateError } = await supabase
+            .from('profiles')
+            .update(updates)
+            .eq('id', authUser.id)
+            .select()
+            .single();
+
+          if (updateError) {
+            throw new Error(`Impossible de mettre à jour votre profil : ${updateError.message}`);
+          }
+          setProfile(updatedProfile as UserProfile);
+          return updatedProfile as UserProfile;
+        }
+
+        setProfile(data as UserProfile);
+        return data as UserProfile;
+      }
+
+      const { data: newProfile, error: createError } = await supabase
           .from('profiles')
-          .insert([{ 
-            id: userId,
-            email: session?.user?.email || '',
-            role: 'user',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          }])
+          .upsert({
+            id: authUser.id,
+            email,
+            full_name: metadataName || email.split('@')[0] || 'Utilisateur',
+          }, { onConflict: 'id' })
           .select()
           .single();
 
-        if (createError) throw createError;
-        setProfile(newProfile);
-        return;
+      if (createError) {
+        throw new Error(`Impossible de créer votre profil : ${createError.message}`);
       }
-      
-      setProfile(data);
+
+      setProfile(newProfile as UserProfile);
+      return newProfile as UserProfile;
     } catch (err) {
-      console.error('Error in fetchProfile:', err);
-      setError(err as Error);
-    } finally {
-      setLoading(false);
+      const profileError = err instanceof Error ? err : new Error('Impossible de charger votre profil');
+      setError(profileError);
+      setProfile(null);
+      throw profileError;
     }
   }, []);
 
   useEffect(() => {
     const initializeAuth = async () => {
+      setLoading(true);
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await fetchProfile(session.user.id);
-        }
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const authUser = data.session?.user ?? null;
+        setUser(authUser);
+        if (authUser) await fetchProfile(authUser);
+        else setProfile(null);
       } catch (err) {
         console.error('Error initializing auth:', err);
-        setError(err as Error);
+        setError(err instanceof Error ? err : new Error('Impossible de charger la session'));
+        setProfile(null);
       } finally {
         setLoading(false);
       }
@@ -98,14 +130,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initializeAuth();
 
-    const handleAuthStateChange = async (event: AuthChangeEvent, session: Session | null) => {
+    const handleAuthStateChange = (event: AuthChangeEvent, session: Session | null) => {
       console.log('Auth state changed:', event);
       setUser(session?.user ?? null);
-      if (session?.user) {
-        await fetchProfile(session.user.id);
-      } else {
+      if (!session?.user) {
         setProfile(null);
+        setLoading(false);
+        return;
       }
+
+      setLoading(true);
+      void Promise.resolve()
+        .then(() => fetchProfile(session.user))
+        .catch((err) => {
+          console.error('Profile synchronization failed:', err);
+        })
+        .finally(() => setLoading(false));
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(handleAuthStateChange);
@@ -121,21 +161,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       
       const { data, error } = await supabase.auth.signInWithPassword({ 
-        email, 
+        email: email.trim().toLowerCase(),
         password 
       });
       
       if (error) throw error;
-      
-      if (data.user) {
-        await fetchProfile(data.user.id);
-      }
-      
-      return { error: null };
+      if (!data.user) throw new Error('Le compte n’a pas pu être récupéré après la connexion.');
+
+      setUser(data.user);
+      const loadedProfile = await fetchProfile(data.user);
+      setError(null);
+      return { error: null, profile: loadedProfile };
     } catch (err) {
       console.error('Sign in error:', err);
       const errorMessage = err instanceof Error ? err : new Error('Erreur de connexion');
       setError(errorMessage);
+      setProfile(null);
       return { error: errorMessage };
     } finally {
       setLoading(false);
@@ -146,43 +187,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setLoading(true);
       setError(null);
+
+      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedName = fullName.trim();
+      const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+
+      if (!normalizedName || normalizedName.length > 120 || !emailIsValid || password.length < 8) {
+        throw new Error('Renseignez un nom valide, un email valide et un mot de passe de 8 caractères minimum.');
+      }
       
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: normalizedEmail,
         password,
         options: {
           data: {
-            full_name: fullName,
+            full_name: normalizedName,
           },
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${window.location.origin}/login`,
         },
       });
       
       if (error) throw error;
-      
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert([{ 
-            id: data.user.id,
-            email: email,
-            full_name: fullName,
-            role: 'user',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          }]);
-          
-        if (profileError) throw profileError;
-        
-        await fetchProfile(data.user.id);
+
+      if (!data.user) {
+        throw new Error('Supabase n’a pas retourné le compte créé.');
       }
-      
-      return { error: null };
+
+      if (data.session) {
+        setUser(data.user);
+        await fetchProfile(data.user);
+      }
+
+      return { error: null, requiresEmailConfirmation: !data.session };
     } catch (err) {
       console.error('Sign up error:', err);
       const errorMessage = err instanceof Error ? err : new Error("Erreur lors de l'inscription");
       setError(errorMessage);
-      return { error: errorMessage };
+      return { error: errorMessage, requiresEmailConfirmation: false };
     } finally {
       setLoading(false);
     }
@@ -210,12 +251,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isAdmin = useMemo(() => {
-    return Boolean(profile?.role === 'admin' || user?.email?.endsWith('@admin.com'));
-  }, [profile, user]);
+    return profile?.role?.toLowerCase() === 'admin';
+  }, [profile]);
 
   const isOwner = useMemo(() => {
-    return Boolean(profile?.role === 'owner' || user?.email === 'owner@example.com');
-  }, [profile, user]);
+    return profile?.role?.toLowerCase() === 'owner';
+  }, [profile]);
 
   // Logs de débogage en développement
   useEffect(() => {

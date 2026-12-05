@@ -2,22 +2,24 @@ import * as React from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Pied de page';
 import PaymentButton from '@/components/PaymentButton';
+import { useLocation } from 'react-router-dom';
+import { getCheckoutPaymentState } from '@/lib/paymentCheckout';
 
 export default function PayMTN() {
-  const [amount, setAmount] = React.useState<string>('');
+  const { state } = useLocation();
+  const checkoutPayment = getCheckoutPaymentState(state);
+  const [amount, setAmount] = React.useState<string>(() => checkoutPayment ? String(checkoutPayment.amountXaf) : '');
   const [phone, setPhone] = React.useState<string>('');
-  const [email, setEmail] = React.useState<string>('');
+  const [email, setEmail] = React.useState<string>(() => checkoutPayment?.email ?? '');
   const [name, setName] = React.useState<string>('');
-
-  const handlePaymentSuccess = (txRef: string) => {
-    console.log('Paiement initié avec succès:', txRef);
-  };
+  const [paymentError, setPaymentError] = React.useState('');
 
   const handlePaymentError = (error: string) => {
-    alert(`Erreur de paiement: ${error}`);
+    setPaymentError(error);
   };
 
-  const isFormValid = amount && parseFloat(amount) > 0 && phone;
+  const parsedAmount = Number(amount);
+  const isFormValid = Number.isFinite(parsedAmount) && parsedAmount >= 100 && Boolean(phone.trim());
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -46,6 +48,8 @@ export default function PayMTN() {
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="Ex: 5000"
                 min="100"
+                step="1"
+                readOnly={Boolean(checkoutPayment)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               />
@@ -76,6 +80,7 @@ export default function PayMTN() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.com"
+                autoComplete="email"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -95,14 +100,15 @@ export default function PayMTN() {
             </div>
 
             <PaymentButton
+              type="submit"
               amount={parseFloat(amount) || 0}
               currency="XAF"
               phone={phone}
               email={email || undefined}
               name={name || undefined}
               description="Paiement MTN Mobile Money"
-              onSuccess={handlePaymentSuccess}
               onError={handlePaymentError}
+              disabled={!isFormValid}
               className={`w-full py-3 px-4 rounded-md font-medium transition-colors ${
                 isFormValid
                   ? 'bg-yellow-600 hover:bg-yellow-700 text-white'
@@ -113,6 +119,7 @@ export default function PayMTN() {
             </PaymentButton>
           </form>
 
+          {paymentError && <p role="alert" className="mt-4 text-sm text-red-700">{paymentError}</p>}
           <div className="mt-6 text-sm text-gray-600">
             <p>• Assurez-vous que votre numéro MTN est actif</p>
             <p>• Vous recevrez une notification pour confirmer le paiement</p>

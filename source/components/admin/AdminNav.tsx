@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/crochets/utiliser-devise'
 import { Button } from '@/components/ui/button'
-import { LogOut, Home, Calendar, Users, Package, CreditCard, ChevronDown } from 'lucide-react'
+import { LogOut, Home, Calendar, Users, Package, CreditCard, ChevronDown, PlugZap, Handshake, Headphones, Building2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SupportedCurrency } from '@/lib/currency'
 import {
@@ -47,8 +47,32 @@ export function AdminNav() {
       icon: <CreditCard className="h-4 w-4" />,
       roles: ['admin']
     },
-    { 
-      name: 'Utilisateurs', 
+    {
+      name: 'Intégrations',
+      path: '/admin/integrations',
+      icon: <PlugZap className="h-4 w-4" />,
+      roles: ['admin']
+    },
+    {
+      name: 'Gestion assistée',
+      path: '/admin/manual-partners',
+      icon: <Handshake className="h-4 w-4" />,
+      roles: ['admin']
+    },
+    {
+      name: 'Demandes partenaires',
+      path: '/admin/partner-applications',
+      icon: <Building2 className="h-4 w-4" />,
+      roles: ['admin']
+    },
+    {
+      name: 'Après-vente',
+      path: '/admin/support',
+      icon: <Headphones className="h-4 w-4" />,
+      roles: ['admin']
+    },
+    {
+      name: 'Utilisateurs',
       path: '/admin/users', 
       icon: <Users className="h-4 w-4" />,
       roles: ['admin']

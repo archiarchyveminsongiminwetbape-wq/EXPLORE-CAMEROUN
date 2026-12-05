@@ -22,6 +22,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     checkout_payment_title: 'Paiement',
     checkout_recap: 'Récapitulatif',
     checkout_total: 'Total',
+    checkout_empty_cart: 'Votre panier est vide.',
+    checkout_payment_xaf: 'Le paiement sera effectué en XAF. Les montants dans une autre devise sont indicatifs.',
+    checkout_minimum_amount: 'Le montant minimum pour démarrer un paiement est de 100 XAF.',
     checkout_contact: 'Contact',
     checkout_details_title: 'Coordonnées & Paiement',
     checkout_email_confirmation: 'Email de confirmation',
@@ -53,6 +56,7 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Pay Card
     pay_card_title: 'Paiement par Carte',
+    pay_card_security_note: 'Les informations de carte seront saisies uniquement sur la page sécurisée du prestataire.',
     label_email: 'Email',
     error_email_invalid: 'Adresse email invalide.',
     label_card_number: 'Numéro de carte',
@@ -90,6 +94,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     checkout_payment_title: 'Checkout',
     checkout_recap: 'Summary',
     checkout_total: 'Total',
+    checkout_empty_cart: 'Your cart is empty.',
+    checkout_payment_xaf: 'Payment will be processed in XAF. Amounts shown in another currency are indicative.',
+    checkout_minimum_amount: 'The minimum amount to start a payment is XAF 100.',
     checkout_contact: 'Contact',
     checkout_details_title: 'Contact & Payment',
     checkout_email_confirmation: 'Confirmation email',
@@ -121,6 +128,7 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Pay Card
     pay_card_title: 'Card Payment',
+    pay_card_security_note: 'Enter card details only on the provider’s secure payment page.',
     label_email: 'Email',
     error_email_invalid: 'Invalid email address.',
     label_card_number: 'Card number',

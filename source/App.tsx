@@ -9,7 +9,10 @@ import { useEffect } from 'react'
 // Pages publiques
 import Index from '@/pages/Index'
 import Destinations from '@/pages/Destinations'
+import Listings from '@/pages/Listings'
+import ListingDetail from '@/pages/ListingDetail'
 import OrganizeTrip from '@/pages/OrganizeTrip'
+import Flights from '@/pages/Flights'
 import About from '@/pages/About'
 import Blog from '@/pages/Blog'
 import NotFound from '@/pages/NotFound'
@@ -25,12 +28,25 @@ import AdminTransactions from '@/pages/AdminTransactions'
 
 // Pages d'authentification
 import { LoginForm } from '@/components/auth/LoginForm'
+import SignUp from '@/pages/SignUp'
+import ForgotPassword from '@/pages/ForgotPassword'
+import ResetPassword from '@/pages/ResetPassword'
 
 // Layouts
 import { AdminLayout } from '@/layouts/AdminLayout'
 
 // Pages d'administration
 import AdminDashboard from '@/pages/admin/Dashboard'
+import AdminLogin from '@/pages/admin/AdminLogin'
+import AdminProperties from '@/pages/admin/AdminProperties'
+import AdminPayments from '@/pages/admin/AdminPayments'
+import AdminUsers from '@/pages/admin/AdminUsers'
+import PartnerApplications from '@/pages/admin/PartnerApplications'
+import PartnerIntegrations from '@/pages/admin/PartnerIntegrations'
+import PartnerDashboard from '@/pages/PartnerDashboard'
+import ManualPartnerManagement from '@/pages/admin/ManualPartnerManagement'
+import SupportCases from '@/pages/admin/SupportCases'
+import Dashboard from '@/pages/Dashboard'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,8 +76,8 @@ function ErrorFallback({ error, resetErrorBoundary }: { error: Error, resetError
 }
 
 // Composant pour protéger les routes d'administration
-const ProtectedRoute = ({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) => {
-  const { user, loading, isAdmin } = useAuth()
+const ProtectedRoute = ({ children, adminOnly = false, ownerOnly = false }: { children: React.ReactNode, adminOnly?: boolean, ownerOnly?: boolean }) => {
+  const { user, loading, isAdmin, isOwner } = useAuth()
   const location = useLocation()
   
   if (loading) {
@@ -73,10 +89,14 @@ const ProtectedRoute = ({ children, adminOnly = false }: { children: React.React
   }
   
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to={adminOnly ? '/admin/login' : '/login'} state={{ from: location }} replace />
   }
   
   if (adminOnly && !isAdmin) {
+    return <Navigate to="/" replace />
+  }
+
+  if (ownerOnly && !isOwner) {
     return <Navigate to="/" replace />
   }
   
@@ -94,6 +114,17 @@ const ScrollToTop = () => {
   return null;
 };
 
+const NormalizePath = () => {
+  const location = useLocation();
+  const pathname = location.pathname.replace(/\/{2,}/g, '/');
+
+  if (pathname !== location.pathname) {
+    return <Navigate to={`${pathname}${location.search}${location.hash}`} replace />;
+  }
+
+  return null;
+};
+
 // Composant principal de l'application
 const AppContent = () => {
   return (
@@ -101,12 +132,16 @@ const AppContent = () => {
       <TooltipProvider>
         <Toaster position="top-right" richColors closeButton />
         <BrowserRouter>
+          <NormalizePath />
           <ScrollToTop />
           <Routes>
             {/* Routes publiques */}
             <Route path="/" element={<Index />} />
             <Route path="/destinations" element={<Destinations />} />
+            <Route path="/listings" element={<Listings />} />
+            <Route path="/listings/:id" element={<ListingDetail />} />
             <Route path="/organize-trip" element={<OrganizeTrip />} />
+            <Route path="/flights" element={<Flights />} />
             <Route path="/about" element={<About />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/checkout" element={<Checkout />} />
@@ -114,9 +149,45 @@ const AppContent = () => {
             <Route path="/pay/orange" element={<PayOrange />} />
             <Route path="/pay/card" element={<PayCard />} />
             <Route path="/payment/callback" element={<PaymentCallback />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/partner"
+              element={
+                <ProtectedRoute>
+                  <PartnerDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/owner"
+              element={
+                <ProtectedRoute ownerOnly>
+                  <PartnerDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/ower"
+              element={
+                <ProtectedRoute ownerOnly>
+                  <PartnerDashboard />
+                </ProtectedRoute>
+              }
+            />
             
             {/* Routes d'authentification */}
             <Route path="/login" element={<LoginForm />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/admin/login" element={<AdminLogin />} />
             
             {/* Routes d'administration protégées */}
             <Route
@@ -130,6 +201,13 @@ const AppContent = () => {
               <Route index element={<AdminDashboard />} />
               <Route path="bookings" element={<AdminTransactions />} />
               <Route path="transactions" element={<AdminTransactions />} />
+              <Route path="properties" element={<AdminProperties />} />
+              <Route path="payments" element={<AdminPayments />} />
+              <Route path="partner-applications" element={<PartnerApplications />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="integrations" element={<PartnerIntegrations />} />
+              <Route path="manual-partners" element={<ManualPartnerManagement />} />
+              <Route path="support" element={<SupportCases />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />

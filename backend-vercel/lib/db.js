@@ -48,4 +48,12 @@ async function updateTransactionFromVerify({ tx_ref, flw_id, status, raw }) {
   );
 }
 
-module.exports = { pool, ensureSchema, insertTransactionInit, updateTransactionFromVerify };
+async function getTransactionByRef(tx_ref) {
+  const result = await pool.query(
+    'SELECT customer_email, amount, currency FROM transactions WHERE tx_ref=$1',
+    [tx_ref]
+  );
+  return result.rows[0] || null;
+}
+
+module.exports = { pool, ensureSchema, insertTransactionInit, updateTransactionFromVerify, getTransactionByRef };

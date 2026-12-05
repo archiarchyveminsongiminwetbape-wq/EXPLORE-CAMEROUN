@@ -34,7 +34,7 @@ export default function AdminDashboard() {
     ...(dateRange?.to && { endDate: format(dateRange.to, 'yyyy-MM-dd') })
   }
 
-  const { bookings, loading, page, totalPages, setPage } = useBookings(filters)
+  const { bookings, loading, page, totalPages, setPage, refresh } = useBookings(filters)
 
   const filteredBookings = useMemo(() => {
     if (!searchTerm) return bookings.map(b => b.resource as RoomBooking)
@@ -55,15 +55,14 @@ export default function AdminDashboard() {
       const { error } = await supabase
         .from('bookings')
         .update({ 
-          status, 
-          updatedAt: new Date().toISOString() 
+          status,
+          updated_at: new Date().toISOString()
         })
         .eq('id', id)
 
       if (error) throw error
       toast.success('Statut mis à jour avec succès')
-      // Recharger les réservations
-      window.location.reload()
+      await refresh()
     } catch (error) {
       toast.error('Erreur lors de la mise à jour du statut')
       console.error(error)

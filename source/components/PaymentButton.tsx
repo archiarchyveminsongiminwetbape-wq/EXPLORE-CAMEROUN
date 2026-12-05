@@ -10,6 +10,8 @@ interface PaymentButtonProps {
   name?: string;
   description?: string;
   className?: string;
+  disabled?: boolean;
+  type?: 'button' | 'submit';
   children: React.ReactNode;
   onSuccess?: (txRef: string) => void;
   onError?: (error: string) => void;
@@ -23,6 +25,8 @@ export default function PaymentButton({
   name,
   description,
   className = '',
+  disabled = false,
+  type = 'button',
   children,
   onSuccess,
   onError,
@@ -30,7 +34,7 @@ export default function PaymentButton({
   const [loading, setLoading] = React.useState(false);
 
   const handlePayment = async () => {
-    if (loading) return;
+    if (loading || disabled) return;
 
     setLoading(true);
 
@@ -58,7 +62,7 @@ export default function PaymentButton({
         }
 
         // Rediriger vers la page de paiement Lygos
-        paymentService.redirectToPayment(result.paymentUrl, result.tx_ref);
+        paymentService.redirectToPayment(result.paymentUrl);
       } else {
         throw new Error(result.error || 'Erreur lors de l\'initialisation du paiement');
       }
@@ -78,9 +82,10 @@ export default function PaymentButton({
 
   return (
     <button
+      type={type}
       onClick={handlePayment}
-      disabled={loading}
-      className={`${className} ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+      disabled={loading || disabled}
+      className={`${className} ${loading || disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       {loading ? 'Traitement...' : children}
     </button>

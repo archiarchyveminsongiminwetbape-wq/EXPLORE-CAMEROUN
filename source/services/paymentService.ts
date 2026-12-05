@@ -25,10 +25,18 @@ class PaymentService {
         throw new Error(result.error || 'Erreur lors de l\'initialisation du paiement');
       }
 
+      const paymentUrl = typeof result.link === 'string' && result.link
+        ? result.link
+        : undefined;
+
+      if (!paymentUrl) {
+        throw new Error('Le prestataire n’a pas fourni de lien de paiement');
+      }
+
       return {
         success: true,
-        paymentUrl: result.link || PAYMENT_CONFIG.LYGOS_PAYMENT_URL,
-        tx_ref: result.tx_ref,
+        paymentUrl,
+        tx_ref: result.tx_ref || result.order_id,
         message: result.message,
       };
     } catch (error) {
@@ -40,9 +48,9 @@ class PaymentService {
     }
   }
 
-  async verifyPayment(txRef: string): Promise<any> {
+  async verifyPayment(txRef: string): Promise<unknown> {
     try {
-      const response = await fetch(`${this.apiBase}/api/pay/lygos/verify?tx_ref=${encodeURIComponent(txRef)}`);
+      const response = await fetch(`${this.apiBase}/api/pay/lygos/verify?order_id=${encodeURIComponent(txRef)}`);
       const result = await response.json();
 
       if (!response.ok || !result.ok) {
@@ -56,22 +64,8 @@ class PaymentService {
     }
   }
 
-  redirectToPayment(paymentUrl: string, txRef?: string): void {
-    // Construire l'URL avec les paramètres de callback
-    const url = new URL(paymentUrl);
-    
-
-    if (txRef) {
-      url.searchParams.set('tx_ref', txRef);
-    }
-    
-
-    url.searchParams.set('callback_url', PAYMENT_CONFIG.CALLBACK_URL);
-    url.searchParams.set('success_url', PAYMENT_CONFIG.SUCCESS_URL);
-    url.searchParams.set('cancel_url', PAYMENT_CONFIG.CANCEL_URL);
-
-    // Rediriger vers la page de paiement Lygos
-    window.location.href = url.toString();
+  redirectToPayment(paymentUrl: string): void {
+    window.location.assign(paymentUrl);
   }
 }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Pied de page';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/interface utilisateur/card';
@@ -17,6 +17,52 @@ import { useCart } from '@/crochets/utiliser-panier';
 
 import { formatAmount } from '@/lib/currency';
 import { Destination, CartItem, BookingDetails } from '@/types';
+import FlightSearchOptions from '@/components/flight/FlightSearchOptions';
+
+interface ConfirmedPartnerReservation {
+  status: 'confirmed';
+  requestId: string;
+  listingId: string;
+  startDate: string;
+  endDate: string;
+  roomCount: number;
+  guestCount: number;
+  totalPrice: number;
+  currency: string;
+}
+
+function getConfirmedPartnerReservation(): ConfirmedPartnerReservation | null {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem('explore_confirmed_reservation') || 'null');
+    if (!value || typeof value !== 'object') return null;
+    const reservation = value as Record<string, unknown>;
+    if (
+      reservation.status !== 'confirmed'
+      || typeof reservation.requestId !== 'string'
+      || typeof reservation.listingId !== 'string'
+      || typeof reservation.startDate !== 'string'
+      || typeof reservation.endDate !== 'string'
+      || typeof reservation.roomCount !== 'number'
+      || typeof reservation.guestCount !== 'number'
+      || typeof reservation.totalPrice !== 'number'
+      || typeof reservation.currency !== 'string'
+    ) return null;
+
+    return {
+      status: 'confirmed',
+      requestId: reservation.requestId,
+      listingId: reservation.listingId,
+      startDate: reservation.startDate,
+      endDate: reservation.endDate,
+      roomCount: reservation.roomCount,
+      guestCount: reservation.guestCount,
+      totalPrice: reservation.totalPrice,
+      currency: reservation.currency
+    };
+  } catch {
+    return null;
+  }
+}
 
 export default function OrganizeTrip() {
   const location = useLocation();
@@ -162,20 +208,6 @@ export default function OrganizeTrip() {
     }
   };
 
-  const handleAddFlight = () => {
-    if (bookingDetails.needsFlight) {
-      addToCart({
-        type: 'flight',
-        id: 'flight-1',
-        name: 'Billet d\'avion aller-retour',
-        price: 450000,
-        quantity: bookingDetails.numberOfPeople
-      });
-    } else {
-      removeFromCart('flight-1', 'flight');
-    }
-  };
-
   const handleAddInsurance = () => {
     if (bookingDetails.needsInsurance) {
       addToCart({
@@ -195,20 +227,38 @@ export default function OrganizeTrip() {
       alert('Veuillez ajouter au moins un service à votre panier');
       return;
     }
-    try {
-      clear();
-      cart.forEach(ci => {
+    const accommodationItem = cart.find(item => item.type === 'accommodation')
+    const confirmedReservation = getConfirmedPartnerReservation();
+    if (accommodationItem) {
+      const isConfirmed = confirmedReservation
+        && confirmedReservation.listingId === accommodationItem.id
+        && confirmedReservation.startDate === bookingDetails.startDate
+        && confirmedReservation.endDate === bookingDetails.endDate
+        && confirmedReservation.roomCount === accommodationItem.quantity
+        && confirmedReservation.guestCount === bookingDetails.numberOfPeople
+        && confirmedReservation.currency === 'XAF';
+      if (!isConfirmed) {
+        alert('Une réservation d’hébergement doit être validée par le partenaire au prix confirmé avant le paiement. Recherchez un hébergement partenaire pour continuer.')
+        navigate('/listings')
+        return
+      }
+    }
+    clear();
+    cart.forEach(ci => {
+      if (ci.type === 'accommodation' && confirmedReservation) {
+        addItem({
+          id: `reservation-${confirmedReservation.requestId}`,
+          title: `${ci.name} · ${confirmedReservation.startDate} – ${confirmedReservation.endDate}`,
+          priceXaf: confirmedReservation.totalPrice
+        }, 1);
+      } else {
         addItem({ id: ci.id, title: ci.name, priceXaf: ci.price }, ci.quantity);
-      });
-    } catch {}
+      }
+    });
     navigate('/checkout');
   };
 
   // plus de paiement ici: géré dans Checkout
-
-  useEffect(() => {
-    handleAddFlight();
-  }, [bookingDetails.needsFlight, bookingDetails.numberOfPeople]);
 
   useEffect(() => {
     handleAddInsurance();
@@ -442,9 +492,22 @@ export default function OrganizeTrip() {
                   />
                   <Label htmlFor="flight" className="flex items-center gap-2">
                     <Plane className="h-4 w-4" />
-                    Billet d'avion aller-retour (450,000 FCFA/personne)
+                    Je souhaite consulter les vols et offres
                   </Label>
                 </div>
+                {bookingDetails.needsFlight && (
+                  <div className="space-y-3">
+                    <FlightSearchOptions
+                      suggestedDestination={currentDestination?.name}
+                      departureDate={bookingDetails.startDate}
+                      returnDate={bookingDetails.endDate}
+                      travelers={bookingDetails.numberOfPeople}
+                    />
+                    <Link to="/flights" className="inline-flex text-sm font-semibold text-green-700 hover:underline">
+                      Ouvrir la page complète des vols et offres
+                    </Link>
+                  </div>
+                )}
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="insurance"
@@ -484,7 +547,6 @@ export default function OrganizeTrip() {
                               {item.type === 'accommodation' && 'Hébergement'}
                               {item.type === 'restaurant' && 'Restaurant'}
                               {item.type === 'transport' && 'Transport'}
-                              {item.type === 'flight' && 'Vol'}
                               {item.type === 'insurance' && 'Assurance'}
                             </Badge>
                             <div className="flex items-center gap-2 mt-2">
