@@ -40,12 +40,12 @@ const tripNavigation: NavigationItem = {
   icon: CalendarDays,
 };
 
-const baseNavigation = [...primaryNavigation, ...discoveryNavigation, tripNavigation];
-
 export default function Header(): React.JSX.Element {
   const location = useLocation();
   const { user, isAdmin, isOwner } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [mobileDiscoveryOpen, setMobileDiscoveryOpen] = React.useState(false);
+  const [mobileAccountOpen, setMobileAccountOpen] = React.useState(false);
 
   const accountNavigation: NavigationItem[] = [];
   if (user && !isAdmin) {
@@ -62,13 +62,18 @@ export default function Header(): React.JSX.Element {
     accountNavigation.push({ name: 'Administration', href: '/admin', icon: Shield });
   }
 
-  const mobileNavigation = [...baseNavigation, ...accountNavigation];
-
   const isActive = (path: string): boolean =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
   const discoveryIsActive = discoveryNavigation.some((item) => isActive(item.href));
   const accountIsActive = accountNavigation.some((item) => isActive(item.href));
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) {
+      setMobileDiscoveryOpen(false);
+      setMobileAccountOpen(false);
+    }
+  }, [mobileMenuOpen]);
 
   React.useEffect(() => {
     setMobileMenuOpen(false);
@@ -260,7 +265,7 @@ export default function Header(): React.JSX.Element {
               Menu
             </p>
             <div className="space-y-1">
-              {mobileNavigation.map((item) => {
+              {primaryNavigation.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
 
@@ -281,6 +286,116 @@ export default function Header(): React.JSX.Element {
                   </Link>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => setMobileDiscoveryOpen((open) => !open)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                  discoveryIsActive || mobileDiscoveryOpen
+                    ? 'bg-green-50 text-green-800'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                }`}
+                aria-expanded={mobileDiscoveryOpen}
+                aria-controls="mobile-discovery"
+              >
+                <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="flex-1">Découvrir</span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${
+                    mobileDiscoveryOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              <div
+                id="mobile-discovery"
+                className="space-y-1 border-l border-green-100 pl-4"
+                hidden={!mobileDiscoveryOpen}
+              >
+                {discoveryNavigation.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      onClick={closeMobileMenu}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-green-50 text-green-800'
+                          : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                      }`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <Link
+                to={tripNavigation.href}
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-xl bg-green-700 px-3 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800"
+                aria-current={isActive(tripNavigation.href) ? 'page' : undefined}
+              >
+                <CalendarDays className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {tripNavigation.name}
+              </Link>
+
+              {user && accountNavigation.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setMobileAccountOpen((open) => !open)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                      accountIsActive || mobileAccountOpen
+                        ? 'bg-green-50 text-green-800'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                    }`}
+                    aria-expanded={mobileAccountOpen}
+                    aria-controls="mobile-account"
+                  >
+                    <Building2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">Mon espace</span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${
+                        mobileAccountOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div
+                    id="mobile-account"
+                    className="space-y-1 border-l border-green-100 pl-4"
+                    hidden={!mobileAccountOpen}
+                  >
+                    {accountNavigation.map((item) => {
+                      const Icon = item.icon;
+                      const active = isActive(item.href);
+
+                      return (
+                        <Link
+                          key={item.href}
+                          to={item.href}
+                          onClick={closeMobileMenu}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+                            active
+                              ? 'bg-green-50 text-green-800'
+                              : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                          }`}
+                          aria-current={active ? 'page' : undefined}
+                        >
+                          <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                          {item.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               {!user && (
                 <Link
