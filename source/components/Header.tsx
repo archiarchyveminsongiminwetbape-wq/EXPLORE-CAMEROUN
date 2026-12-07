@@ -1,190 +1,301 @@
 import * as React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, MapPin, Calendar, Info, BookOpen, Shield, Building2, Plane, LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  Home,
+  Info,
+  LogIn,
+  MapPin,
+  Menu,
+  Plane,
+  Shield,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
-// Interface pour les éléments de navigation
 interface NavigationItem {
   name: string;
   href: string;
   icon: LucideIcon;
 }
 
-// Configuration de navigation avec types stricts
-const navigation: NavigationItem[] = [
-  { name: 'Accueil', href: '/', icon: MapPin },
-  { name: "J'organise mon voyage", href: '/organize-trip', icon: Calendar },
+const primaryNavigation: NavigationItem[] = [
+  { name: 'Accueil', href: '/', icon: Home },
+  { name: 'Destinations', href: '/destinations', icon: MapPin },
+];
+
+const discoveryNavigation: NavigationItem[] = [
   { name: 'Billets d’avion', href: '/flights', icon: Plane },
-  { name: 'Nos Destinations', href: '/destinations', icon: MapPin },
   { name: 'À propos', href: '/about', icon: Info },
   { name: 'Blog', href: '/blog', icon: BookOpen },
 ];
 
+const tripNavigation: NavigationItem = {
+  name: 'Organiser mon voyage',
+  href: '/organize-trip',
+  icon: CalendarDays,
+};
+
+const baseNavigation = [...primaryNavigation, ...discoveryNavigation, tripNavigation];
+
 export default function Header(): React.JSX.Element {
   const location = useLocation();
   const { user, isAdmin, isOwner } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState<boolean>(false);
-  let navigationItems = navigation;
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  const accountNavigation: NavigationItem[] = [];
   if (user && !isAdmin) {
-    navigationItems = [...navigationItems, {
-      name: 'Mes séjours',
-      href: '/dashboard',
-      icon: Calendar,
-    }];
+    accountNavigation.push(
+      { name: 'Mes séjours', href: '/dashboard', icon: CalendarDays },
+      {
+        name: isOwner ? 'Espace partenaire' : 'Devenir partenaire',
+        href: '/partner',
+        icon: Building2,
+      },
+    );
   }
-  if (user && !isAdmin) {
-    navigationItems = [...navigationItems, {
-      name: isOwner ? 'Espace partenaire' : 'Devenir partenaire',
-      href: '/partner',
-      icon: Building2,
-    }];
+  if (isAdmin) {
+    accountNavigation.push({ name: 'Administration', href: '/admin', icon: Shield });
   }
-  if (isAdmin) navigationItems = [...navigationItems, { name: 'Admin', href: '/admin', icon: Shield }];
 
-  const isActive = (path: string): boolean => {
-    if (path === '/') {
-      return location.pathname === '/';
-    }
-    return location.pathname.startsWith(path);
-  };
+  const mobileNavigation = [...baseNavigation, ...accountNavigation];
 
-  const toggleMobileMenu = (): void => {
-    setMobileMenuOpen(!mobileMenuOpen);
-  };
+  const isActive = (path: string): boolean =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
-  const closeMobileMenu = (): void => {
-    setMobileMenuOpen(false);
-  };
+  const discoveryIsActive = discoveryNavigation.some((item) => isActive(item.href));
+  const accountIsActive = accountNavigation.some((item) => isActive(item.href));
 
-  // Gestion de l'échappement pour fermer le menu mobile
   React.useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
     const handleEscape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setMobileMenuOpen(false);
-      }
+      if (event.key === 'Escape') setMobileMenuOpen(false);
     };
 
-    if (mobileMenuOpen) {
-      document.addEventListener('keydown', handleEscape);
-      // Empêcher le scroll du body quand le menu est ouvert
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    document.addEventListener('keydown', handleEscape);
+    document.body.style.overflow = 'hidden';
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = previousOverflow;
     };
   }, [mobileMenuOpen]);
 
+  const closeMobileMenu = (): void => setMobileMenuOpen(false);
+
   return (
-    <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link 
-            to="/" 
-            className="flex items-center space-x-3 hover:opacity-80 transition-opacity duration-200"
+    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 shadow-sm backdrop-blur">
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex h-[4.5rem] items-center justify-between gap-4">
+          <Link
+            to="/"
+            className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
             aria-label="Retour à l'accueil"
           >
-            <img 
-              src="/assets/final_quest_240x240__.png" 
-              alt="Logo Explore Afrique" 
-              className="h-10 w-10 sm:h-12 sm:w-12 object-contain"
+            <img
+              src="/assets/final_quest_240x240__.png"
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-xl bg-green-50 object-contain p-1"
               loading="eager"
             />
-            <span className="text-xl sm:text-2xl font-bold text-green-700 whitespace-nowrap">
+            <span className="whitespace-nowrap text-lg font-bold tracking-tight text-green-800 sm:text-xl">
               Explore Afrique
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center space-x-2" role="navigation">
-            {navigationItems.map((item: NavigationItem) => {
-              const IconComponent = item.icon;
-              const isItemActive = isActive(item.href);
-              
+          <nav
+            className="hidden items-center gap-1 xl:flex"
+            aria-label="Navigation principale"
+          >
+            {primaryNavigation.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+
               return (
                 <Link
-                  key={item.name}
+                  key={item.href}
                   to={item.href}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
-                    isItemActive 
-                      ? 'text-green-600 bg-green-50 border-b-2 border-green-600' 
-                      : 'text-gray-700 hover:text-green-600'
+                  className={`inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 ${
+                    active
+                      ? 'bg-green-50 text-green-800'
+                      : 'text-gray-700 hover:bg-gray-100 hover:text-green-800'
                   }`}
-                  aria-current={isItemActive ? 'page' : undefined}
+                  aria-current={active ? 'page' : undefined}
                 >
-                  <IconComponent className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="whitespace-nowrap">{item.name}</span>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {item.name}
                 </Link>
               );
             })}
+
+            <details className="group relative">
+              <summary
+                className={`flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden ${
+                  discoveryIsActive
+                    ? 'bg-green-50 text-green-800'
+                    : 'text-gray-700 hover:bg-gray-100 hover:text-green-800'
+                }`}
+              >
+                Découvrir
+                <ChevronDown
+                  className="h-4 w-4 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl">
+                {discoveryNavigation.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-green-50 text-green-800'
+                          : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                      }`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
+
+            <Link
+              to={tripNavigation.href}
+              className="ml-2 inline-flex items-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+              aria-current={isActive(tripNavigation.href) ? 'page' : undefined}
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              {tripNavigation.name}
+            </Link>
+
+            {user ? (
+              <details className="group relative ml-1">
+                <summary
+                  className={`flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden ${
+                    accountIsActive
+                      ? 'bg-green-50 text-green-800'
+                      : 'text-gray-700 hover:bg-gray-100 hover:text-green-800'
+                  }`}
+                >
+                  Mon espace
+                  <ChevronDown
+                    className="h-4 w-4 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl">
+                  {accountNavigation.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+
+                    return (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                          active
+                            ? 'bg-green-50 text-green-800'
+                            : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
+                        }`}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                        {item.name}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </details>
+            ) : (
+              <Link
+                to="/login"
+                className="ml-1 inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Connexion
+              </Link>
+            )}
           </nav>
 
-          {/* Mobile menu button */}
           <button
             type="button"
-            onClick={toggleMobileMenu}
-            className="lg:hidden flex items-center justify-center p-2 rounded-lg text-gray-700 hover:text-green-600 hover:bg-green-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-green-50 hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 xl:hidden"
             aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
           >
             {mobileMenuOpen ? (
-              <X className="h-6 w-6" aria-hidden="true" />
+              <X className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Menu className="h-6 w-6" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             )}
           </button>
         </div>
 
-        {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="lg:hidden" id="mobile-menu">
-            <div className="px-2 pt-2 pb-3 space-y-1 bg-white border-t border-gray-200 shadow-lg">
-              {navigationItems.map((item: NavigationItem) => {
-                const IconComponent = item.icon;
-                const isItemActive = isActive(item.href);
-                
+          <nav
+            id="mobile-menu"
+            className="absolute left-0 right-0 top-full z-50 max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-gray-100 bg-white px-4 py-4 shadow-xl xl:hidden"
+            aria-label="Navigation mobile"
+          >
+            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Menu
+            </p>
+            <div className="space-y-1">
+              {mobileNavigation.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+
                 return (
                   <Link
-                    key={item.name}
+                    key={item.href}
                     to={item.href}
                     onClick={closeMobileMenu}
-                    className={`flex items-center space-x-3 px-4 py-3 rounded-lg text-base font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
-                      isItemActive
-                        ? 'text-green-600 bg-green-50 border-l-4 border-green-600'
-                        : 'text-gray-700 hover:text-green-600 hover:bg-green-50'
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-green-50 text-green-800'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-green-800'
                     }`}
-                    aria-current={isItemActive ? 'page' : undefined}
+                    aria-current={active ? 'page' : undefined}
                   >
-                    <IconComponent className="h-6 w-6 shrink-0" aria-hidden="true" />
-                    <span>{item.name}</span>
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    {item.name}
                   </Link>
                 );
               })}
+
+              {!user && (
+                <Link
+                  to="/login"
+                  onClick={closeMobileMenu}
+                  className="flex items-center gap-3 rounded-xl border-t border-gray-100 px-3 py-3 text-sm font-semibold text-green-800"
+                >
+                  <LogIn className="h-5 w-5" aria-hidden="true" />
+                  Connexion
+                </Link>
+              )}
             </div>
-          </div>
+          </nav>
         )}
       </div>
-
-      {/* Mobile menu overlay */}
-      {mobileMenuOpen && (
-        <div 
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-25 z-40 transition-opacity duration-200"
-          onClick={closeMobileMenu}
-          onKeyDown={(e: React.KeyboardEvent) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              closeMobileMenu();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label="Fermer le menu"
-        />
-      )}
     </header>
   );
 }
